@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ระบบยืม-คืนอุปกรณ์กีฬา</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #263445;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            margin: auto;
+        }
+
+        header {
+            background: #2563eb;
+            color: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 25px;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .summary {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .summary h3 {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .total {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .table-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .table-header h2 {
+            font-size: 19px;
+        }
+
+        button {
+            border: none;
+            background: #2563eb;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        th, td {
+            padding: 14px 10px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+            overflow-wrap: anywhere;
+            font-size: 14px;
+        }
+
+        th {
+            background: #eff6ff;
+            color: #1e40af;
+        }
+
+        th:nth-child(1),
+        td:nth-child(1) {
+            width: 8%;
+        }
+
+        th:nth-child(2),
+        td:nth-child(2) {
+            width: 25%;
+        }
+
+        th:nth-child(3),
+        td:nth-child(3) {
+            width: 23%;
+        }
+
+        th:nth-child(4),
+        td:nth-child(4) {
+            width: 17%;
+        }
+
+        th:nth-child(5),
+        td:nth-child(5) {
+            width: 27%;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .borrowed {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .returned {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error-panel {
+            display: none;
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow-wrap: anywhere;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #94a3b8;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 12px;
+            }
+
+            header {
+                padding: 20px;
+            }
+
+            header h1 {
+                font-size: 20px;
+            }
+
+            .table-card {
+                padding: 12px;
+            }
+
+            th, td {
+                padding: 10px 6px;
+                font-size: 12px;
+            }
+
+            .status {
+                font-size: 10px;
+                padding: 4px 6px;
+            }
+
+            .total {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <header>
+        <h1>🏀 ระบบยืม-คืนอุปกรณ์กีฬา</h1>
+        <p>ระบบแสดงรายการยืมและคืนอุปกรณ์กีฬา</p>
+    </header>
+
+    <div id="errorPanel" class="error-panel">
+        <strong>เกิดข้อผิดพลาด!</strong>
+        <p id="errorMessage"></p>
+    </div>
+
+    <div class="summary">
+        <h3>จำนวนรายการทั้งหมด</h3>
+        <div class="total" id="totalCount">0</div>
+    </div>
+
+    <div class="table-card">
+
+        <div class="table-header">
+            <h2>📋 รายการยืมอุปกรณ์</h2>
+
+            <button onclick="loadData()">
+                ↻ รีเฟรชข้อมูล
+            </button>
+        </div>
+
+        <div class="table-wrapper">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>อุปกรณ์</th>
+                        <th>ผู้ยืม</th>
+                        <th>สถานะ</th>
+                        <th>วันที่ยืม</th>
+                    </tr>
+                </thead>
+
+                <tbody id="borrowTable">
+                    <tr>
+                        <td colspan="5" class="loading">
+                            กำลังโหลดข้อมูล...
+                        </td>
+                    </tr>
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+        ระบบยืม-คืนอุปกรณ์กีฬา | Supabase Database
+    </div>
+
+</div>
+
+<script>
+
+    // ==========================
+    // SUPABASE CONFIGURATION
+    // ==========================
+
+    const SUPABASE_URL =
+        "https://gdzneamzlgjpzikhdlpb.supabase.co/rest/v1";
+
+    const SUPABASE_KEY =
+        "sb_publishable_3olSPBYGFKT9BvbczQ95jw_Wrk4S76f";
+
+    const TABLE_NAME = "borrow";
+
+
+    // ==========================
+    // LOAD DATA
+    // ==========================
+
+    async function loadData() {
+
+        const table = document.getElementById("borrowTable");
+        const errorPanel = document.getElementById("errorPanel");
+        const errorMessage = document.getElementById("errorMessage");
+
+        errorPanel.style.display = "none";
+
+        table.innerHTML = `
+            <tr>
+                <td colspan="5" class="loading">
+                    กำลังโหลดข้อมูล...
+                </td>
+            </tr>
+        `;
+
+        try {
+
+            const response = await fetch(
+                `${SUPABASE_URL}/${TABLE_NAME}?select=*&order=created_at.desc`,
+                {
+                    method: "GET",
+
+                    headers: {
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": `Bearer ${SUPABASE_KEY}`,
+                        "Content-Type": "application/json"
+                    }
+                }
+            );
+
+            if (!response.ok) {
+
+                const errorData = await response.text();
+
+                throw new Error(
+                    `HTTP ${response.status}: ${errorData}`
+                );
+
+            }
+
+            const data = await response.json();
+
+            displayData(data);
+
+        } catch (error) {
+
+            console.error("Supabase Error:", error);
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="5" class="empty">
+                        ไม่สามารถโหลดข้อมูลได้
+                    </td>
+                </tr>
+            `;
+
+            document.getElementById("totalCount").textContent = "0";
+
+            errorMessage.textContent = error.message;
+
+            errorPanel.style.display = "block";
+
+        }
+
+    }
+
+
+    // ==========================
+    // DISPLAY DATA
+    // ==========================
+
+    function displayData(data) {
+
+        const table = document.getElementById("borrowTable");
+
+        document.getElementById("totalCount").textContent =
+            data.length;
+
+        if (data.length === 0) {
+
+            table.innerHTML = `
+                <tr>
+                    <td colspan="5" class="empty">
+                        ยังไม่มีรายการยืมอุปกรณ์
+                    </td>
+                </tr>
+            `;
+
+            return;
+
+        }
+
+        table.innerHTML = "";
+
+        data.forEach(item => {
+
+            const row = document.createElement("tr");
+
+            // ตรวจสอบสถานะ
+            const isReturned = item.status === "คืนแล้ว";
+
+            const statusClass = isReturned
+                ? "returned"
+                : "borrowed";
+
+            // แปลงวันที่
+            const date = item.created_at
+                ? new Date(item.created_at).toLocaleString("th-TH")
+                : "-";
+
+            const values = [
+                item.id ?? "-",
+                item.item ?? "-",
+                item.borrower ?? "-",
+                null,
+                date
+            ];
+
+            values.forEach((value, index) => {
+
+                const cell = document.createElement("td");
+
+                if (index === 3) {
+
+                    const badge = document.createElement("span");
+
+                    badge.className = `status ${statusClass}`;
+
+                    badge.textContent = item.status ?? "-";
+
+                    cell.appendChild(badge);
+
+                } else {
+
+                    cell.textContent = value;
+
+                }
+
+                row.appendChild(cell);
+
+            });
+
+            table.appendChild(row);
+
+        });
+
+    }
+
+
+    // ==========================
+    // START APPLICATION
+    // ==========================
+
+    loadData();
+
+</script>
+
+</body>
+</html>
